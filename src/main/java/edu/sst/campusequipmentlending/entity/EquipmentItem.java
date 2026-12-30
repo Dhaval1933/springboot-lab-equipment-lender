@@ -13,6 +13,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import org.hibernate.annotations.BatchSize;
 
 @Entity
 @Table(name = "equipment_items")
@@ -22,15 +23,16 @@ public class EquipmentItem {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, length = 150)
+    @Column(nullable = false, length = 100)
     private String name;
 
     @Column(nullable = false, length = 1000)
     private String description;
 
     @ElementCollection(fetch = FetchType.EAGER)
+    @BatchSize(size = 50)
     @CollectionTable(name = "equipment_item_tags", joinColumns = @JoinColumn(name = "equipment_item_id"))
-    @Column(name = "tag", nullable = false, length = 100)
+    @Column(name = "tag", nullable = false, length = 40)
     private Set<String> tags = new LinkedHashSet<>();
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)

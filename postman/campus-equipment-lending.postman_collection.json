@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "Campus Equipment Lending (Lab 02)",
-    "description": "Postman collection covering CRUD, partial updates, tag searches, owner lookups, and error cases for LendingDeskProfile and EquipmentItem APIs.",
+    "name": "Campus Equipment Lending (Lab 03)",
+    "description": "Postman collection covering CRUD, partial updates (including {} no-op and [] tag clearing), Bean Validation boundaries, database pagination, custom domain errors, malformed requests, and framework HTTP errors (405/415).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -77,10 +77,33 @@
           }
         },
         {
-          "name": "List All Profiles (200)",
+          "name": "List Profiles Paginated (200)",
           "request": {
             "method": "GET",
-            "url": "{{baseUrl}}/api/profiles"
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles?page=0&size=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "profiles"],
+              "query": [
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "10" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Profiles Out-of-Range Page (200)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles?page=5&size=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "profiles"],
+              "query": [
+                { "key": "page", "value": "5" },
+                { "key": "size", "value": "10" }
+              ]
+            }
           }
         },
         {
@@ -115,70 +138,59 @@
           }
         },
         {
-          "name": "Search Profiles by Mixed-Case Tag (200)",
-          "request": {
-            "method": "GET",
-            "url": {
-              "raw": "{{baseUrl}}/api/profiles/search?tag=MeDiA",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "profiles", "search"],
-              "query": [{ "key": "tag", "value": "MeDiA" }]
-            }
-          }
-        },
-        {
-          "name": "Search Profiles - No Match (200 [])",
-          "request": {
-            "method": "GET",
-            "url": {
-              "raw": "{{baseUrl}}/api/profiles/search?tag=nonexistent",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "profiles", "search"],
-              "query": [{ "key": "tag", "value": "nonexistent" }]
-            }
-          }
-        },
-        {
-          "name": "Error - Invalid Profile Input (400)",
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \" \",\n  \"email\": \"invalid-email\",\n  \"description\": \"Bad payload\",\n  \"tags\": [\"\"]\n}"
-            },
-            "url": "{{baseUrl}}/api/profiles"
-          }
-        },
-        {
-          "name": "Error - Patch Profile Explicit Null (400)",
+          "name": "Patch Empty No-Op Body (200)",
           "request": {
             "method": "PATCH",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": null\n}"
+              "raw": "{}"
             },
             "url": "{{baseUrl}}/api/profiles/{{profileId}}"
           }
         },
         {
-          "name": "Error - Missing Profile (404)",
+          "name": "Patch Clear Tags with Empty Array (200)",
           "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/api/profiles/99999"
-          }
-        },
-        {
-          "name": "Error - Duplicate Email (409)",
-          "request": {
-            "method": "POST",
+            "method": "PATCH",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Duplicate Desk\",\n  \"email\": \"MEDIA-DESK@EXAMPLE.TEST\",\n  \"description\": \"Conflicting email test\",\n  \"tags\": [\"media\"]\n}"
+              "raw": "{\n  \"tags\": []\n}"
             },
-            "url": "{{baseUrl}}/api/profiles"
+            "url": "{{baseUrl}}/api/profiles/{{profileId}}"
+          }
+        },
+        {
+          "name": "Search Profiles by Tag Paginated (200)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles/search?tag=MeDiA&page=0&size=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "profiles", "search"],
+              "query": [
+                { "key": "tag", "value": "MeDiA" },
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "10" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Search Profiles - No Match (200 empty page)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles/search?tag=nonexistent&page=0&size=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "profiles", "search"],
+              "query": [
+                { "key": "tag", "value": "nonexistent" },
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "10" }
+              ]
+            }
           }
         }
       ]
@@ -212,10 +224,18 @@
           }
         },
         {
-          "name": "List All Listings (200)",
+          "name": "List Listings Paginated (200)",
           "request": {
             "method": "GET",
-            "url": "{{baseUrl}}/api/listings"
+            "url": {
+              "raw": "{{baseUrl}}/api/listings?page=0&size=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "listings"],
+              "query": [
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "10" }
+              ]
+            }
           }
         },
         {
@@ -250,84 +270,192 @@
           }
         },
         {
-          "name": "Search Listings by Mixed-Case Tag (200)",
-          "request": {
-            "method": "GET",
-            "url": {
-              "raw": "{{baseUrl}}/api/listings/search?tag=CaMeRa",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "listings", "search"],
-              "query": [{ "key": "tag", "value": "CaMeRa" }]
-            }
-          }
-        },
-        {
-          "name": "Search Listings - No Match (200 [])",
-          "request": {
-            "method": "GET",
-            "url": {
-              "raw": "{{baseUrl}}/api/listings/search?tag=nonexistent",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "listings", "search"],
-              "query": [{ "key": "tag", "value": "nonexistent" }]
-            }
-          }
-        },
-        {
-          "name": "Find Listings by Existing Owner (200)",
-          "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/api/listings/by-owner/{{profileId}}"
-          }
-        },
-        {
-          "name": "Error - Invalid Listing Input (400)",
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"\",\n  \"description\": \"Missing owner and blank name\",\n  \"tags\": [\"camera\"]\n}"
-            },
-            "url": "{{baseUrl}}/api/listings"
-          }
-        },
-        {
-          "name": "Error - Patch Listing Explicit Null (400)",
+          "name": "Patch Clear Tags with Empty Array (200)",
           "request": {
             "method": "PATCH",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"ownerId\": null\n}"
+              "raw": "{\n  \"tags\": []\n}"
             },
             "url": "{{baseUrl}}/api/listings/{{listingId}}"
           }
         },
         {
-          "name": "Error - Missing Listing (404)",
+          "name": "Search Listings by Tag Paginated (200)",
           "request": {
             "method": "GET",
-            "url": "{{baseUrl}}/api/listings/99999"
+            "url": {
+              "raw": "{{baseUrl}}/api/listings/search?tag=camera&page=0&size=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "listings", "search"],
+              "query": [
+                { "key": "tag", "value": "camera" },
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "10" }
+              ]
+            }
           }
         },
         {
-          "name": "Error - Create Listing Unknown Owner (404)",
+          "name": "Find Listings by Existing Owner Paginated (200)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/listings/by-owner/{{profileId}}?page=0&size=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "listings", "by-owner", "{{profileId}}"],
+              "query": [
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "10" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Validation & Error Cases",
+      "item": [
+        {
+          "name": "Short Name & Description (400)",
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Orphan Camera\",\n  \"description\": \"Owner does not exist\",\n  \"tags\": [\"camera\"],\n  \"ownerId\": 99999\n}"
+              "raw": "{\n  \"name\": \" a \",\n  \"email\": \"bad-email\",\n  \"description\": \" abc \",\n  \"tags\": [\" \"]\n}"
+            },
+            "url": "{{baseUrl}}/api/profiles"
+          }
+        },
+        {
+          "name": "Too Many Tags - 11 Entries (400)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Valid Desk Name\",\n  \"email\": \"manytags@example.test\",\n  \"description\": \"Valid description here\",\n  \"tags\": [\"t1\",\"t2\",\"t3\",\"t4\",\"t5\",\"t6\",\"t7\",\"t8\",\"t9\",\"t10\",\"t11\"]\n}"
+            },
+            "url": "{{baseUrl}}/api/profiles"
+          }
+        },
+        {
+          "name": "Invalid Owner ID 0 (400)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Camera One\",\n  \"description\": \"Mirrorless camera kit\",\n  \"tags\": [\"camera\"],\n  \"ownerId\": 0\n}"
             },
             "url": "{{baseUrl}}/api/listings"
           }
         },
         {
-          "name": "Error - Find Listings Unknown Owner (404)",
+          "name": "PATCH Explicit Null (400)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": null\n}"
+            },
+            "url": "{{baseUrl}}/api/profiles/{{profileId}}"
+          }
+        },
+        {
+          "name": "Invalid Path ID 0 (400)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/profiles/0"
+          }
+        },
+        {
+          "name": "Non-Numeric Path ID (400)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/profiles/abc"
+          }
+        },
+        {
+          "name": "Invalid Paging page=-1 & size=101 (400)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/listings?page=-1&size=101",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "listings"],
+              "query": [
+                { "key": "page", "value": "-1" },
+                { "key": "size", "value": "101" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Missing Search Tag (400)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/profiles/search"
+          }
+        },
+        {
+          "name": "Malformed JSON Body (400)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{not-valid-json"
+            },
+            "url": "{{baseUrl}}/api/profiles"
+          }
+        },
+        {
+          "name": "Missing Profile (404)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/profiles/99999"
+          }
+        },
+        {
+          "name": "Unknown Owner on By-Owner (404)",
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/api/listings/by-owner/99999"
+          }
+        },
+        {
+          "name": "Duplicate Email (409)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Duplicate Desk\",\n  \"email\": \"MEDIA-DESK@EXAMPLE.TEST\",\n  \"description\": \"Conflicting email test\",\n  \"tags\": [\"media\"]\n}"
+            },
+            "url": "{{baseUrl}}/api/profiles"
+          }
+        },
+        {
+          "name": "Method Not Allowed - DELETE (405)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/profiles/1"
+          }
+        },
+        {
+          "name": "Unsupported Media Type - text/plain (415)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "text/plain" }],
+            "body": {
+              "mode": "raw",
+              "raw": "plain text payload"
+            },
+            "url": "{{baseUrl}}/api/profiles"
           }
         }
       ]
