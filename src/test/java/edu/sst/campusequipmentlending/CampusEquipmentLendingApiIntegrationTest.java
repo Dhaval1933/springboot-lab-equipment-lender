@@ -496,6 +496,35 @@ class CampusEquipmentLendingApiIntegrationTest {
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.path").value("/api/listings/by-owner/99999"));
 
+        // Explicit null on missing ID validates first (400), while empty {} checks existence (404)
+        mockMvc.perform(patch("/api/profiles/99999")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\": null}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.errors", hasKey("name")));
+
+        mockMvc.perform(patch("/api/profiles/99999")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.path").value("/api/profiles/99999"));
+
+        mockMvc.perform(patch("/api/listings/99999")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"ownerId\": null}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.errors", hasKey("ownerId")));
+
+        mockMvc.perform(patch("/api/listings/99999")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.path").value("/api/listings/99999"));
+
         // Framework HTTP errors preserved (405 Method Not Allowed, 415 Unsupported Media Type)
         mockMvc.perform(delete("/api/profiles/1"))
                 .andExpect(status().isMethodNotAllowed())

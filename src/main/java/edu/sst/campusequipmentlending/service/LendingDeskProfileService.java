@@ -86,8 +86,6 @@ public class LendingDeskProfileService {
             throw new InvalidRequestException("Request body must not be null");
         }
 
-        LendingDeskProfile existing = getProfileOrThrow(id);
-
         Map<String, String> errors = new LinkedHashMap<>();
         String name = validateText(request.name(), "name", MIN_NAME_LENGTH, MAX_NAME_LENGTH, errors);
         String email = validateEmail(request.email(), errors);
@@ -95,6 +93,7 @@ public class LendingDeskProfileService {
         Set<String> tags = validateTags(request.tags(), errors);
         throwIfInvalid(errors);
 
+        LendingDeskProfile existing = getProfileOrThrow(id);
         ensureEmailUnique(email, existing.getId());
 
         existing.setName(name);
@@ -113,21 +112,19 @@ public class LendingDeskProfileService {
             throw new InvalidRequestException("Request body must not be null");
         }
 
-        LendingDeskProfile existing = getProfileOrThrow(id);
-
         boolean anyProvided = request.isNameProvided()
                 || request.isEmailProvided()
                 || request.isDescriptionProvided()
                 || request.isTagsProvided();
         if (!anyProvided) {
-            return toResponse(existing);
+            return toResponse(getProfileOrThrow(id));
         }
 
         Map<String, String> errors = new LinkedHashMap<>();
-        String nextName = existing.getName();
-        String nextEmail = existing.getEmail();
-        String nextDescription = existing.getDescription();
-        Set<String> nextTags = existing.getTags();
+        String nextName = null;
+        String nextEmail = null;
+        String nextDescription = null;
+        Set<String> nextTags = null;
 
         if (request.isNameProvided()) {
             nextName = validateText(request.getName(), "name", MIN_NAME_LENGTH, MAX_NAME_LENGTH, errors);
@@ -143,18 +140,23 @@ public class LendingDeskProfileService {
         }
         throwIfInvalid(errors);
 
+        LendingDeskProfile existing = getProfileOrThrow(id);
+
+        if (request.isNameProvided()) {
+            existing.setName(nextName);
+        }
         if (request.isEmailProvided()) {
             ensureEmailUnique(nextEmail, existing.getId());
+            existing.setEmail(nextEmail);
         }
-
-        existing.setName(nextName);
-        existing.setEmail(nextEmail);
-        existing.setDescription(nextDescription);
+        if (request.isDescriptionProvided()) {
+            existing.setDescription(nextDescription);
+        }
         if (request.isTagsProvided()) {
             existing.setTags(nextTags);
         }
 
-        LendingDeskProfile saved = saveProfile(existing, nextEmail);
+        LendingDeskProfile saved = saveProfile(existing, existing.getEmail());
         return toResponse(saved);
     }
 

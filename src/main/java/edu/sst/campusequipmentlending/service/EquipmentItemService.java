@@ -87,8 +87,6 @@ public class EquipmentItemService {
             throw new InvalidRequestException("Request body must not be null");
         }
 
-        EquipmentItem existing = getItemOrThrow(id);
-
         Map<String, String> errors = new LinkedHashMap<>();
         String name = validateText(request.name(), "name", MIN_NAME_LENGTH, MAX_NAME_LENGTH, errors);
         String description = validateText(request.description(), "description", MIN_DESCRIPTION_LENGTH, MAX_DESCRIPTION_LENGTH, errors);
@@ -96,6 +94,7 @@ public class EquipmentItemService {
         validatePositiveIdInto(request.ownerId(), "ownerId", errors);
         throwIfInvalid(errors);
 
+        EquipmentItem existing = getItemOrThrow(id);
         LendingDeskProfile owner = getOwnerOrThrow(request.ownerId());
 
         existing.setName(name);
@@ -114,20 +113,18 @@ public class EquipmentItemService {
             throw new InvalidRequestException("Request body must not be null");
         }
 
-        EquipmentItem existing = getItemOrThrow(id);
-
         boolean anyProvided = request.isNameProvided()
                 || request.isDescriptionProvided()
                 || request.isTagsProvided()
                 || request.isOwnerIdProvided();
         if (!anyProvided) {
-            return toResponse(existing);
+            return toResponse(getItemOrThrow(id));
         }
 
         Map<String, String> errors = new LinkedHashMap<>();
-        String nextName = existing.getName();
-        String nextDescription = existing.getDescription();
-        Set<String> nextTags = existing.getTags();
+        String nextName = null;
+        String nextDescription = null;
+        Set<String> nextTags = null;
 
         if (request.isNameProvided()) {
             nextName = validateText(request.getName(), "name", MIN_NAME_LENGTH, MAX_NAME_LENGTH, errors);
@@ -143,14 +140,19 @@ public class EquipmentItemService {
         }
         throwIfInvalid(errors);
 
-        if (request.isOwnerIdProvided()) {
-            existing.setOwner(getOwnerOrThrow(request.getOwnerId()));
-        }
+        EquipmentItem existing = getItemOrThrow(id);
 
-        existing.setName(nextName);
-        existing.setDescription(nextDescription);
+        if (request.isNameProvided()) {
+            existing.setName(nextName);
+        }
+        if (request.isDescriptionProvided()) {
+            existing.setDescription(nextDescription);
+        }
         if (request.isTagsProvided()) {
             existing.setTags(nextTags);
+        }
+        if (request.isOwnerIdProvided()) {
+            existing.setOwner(getOwnerOrThrow(request.getOwnerId()));
         }
 
         EquipmentItem saved = equipmentItemRepository.saveAndFlush(existing);
